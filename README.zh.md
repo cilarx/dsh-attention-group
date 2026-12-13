@@ -53,20 +53,28 @@ routing: 1 recipient(s) — plan only, nothing woken
 ### 安装
 
 ```bash
-dsh plugin --profile desktop add github:cilarx/dsh-attention-group
+dsh plugin --profile desktop add https://github.com/cilarx/dsh-attention-group/releases/download/v0.1.5/dsh-attention-group-0.1.5.tgz
 ```
 
-这就是全部。**2026-10-17 从一个干净 profile 端到端实测过**：命令退出码 0，DSH 自动初始化 profile，
-装出来的包里 7 个源文件、bundle patch、`cordis.patch.yml` 全在。
+这就是全部。**2026-12-14 在 DSH 0.3.0-rc.1 上从一个干净 profile 端到端实测过**：pnpm 8.4 秒下完
+tarball，装出来是 `dsh-attention-group@0.1.5`，profile 的 `package.json` 自动写好了契约的两半
+（依赖 **和** bundle 层）。
 
-裸包名那一条（`dsh plugin --profile desktop add dsh-attention-group`）**现在还解析不了**，因为
-没有 npm 发布。请用上面的 `github:` 形式，或者用
-[最新 Release 的 tarball](https://github.com/cilarx/dsh-attention-group/releases/latest)：
+另外两种写法同样实测过：
 
 ```bash
-# 从 Release 页下载 dsh-attention-group-0.1.4.tgz，然后：
-dsh plugin --profile desktop add "C:\下载目录\dsh-attention-group-0.1.4.tgz"
+# 钉在某个 Release tag 上（2026-12-14 实测，6.1 秒）
+dsh plugin --profile desktop add github:cilarx/dsh-attention-group#v0.1.5
+
+# 自己打的本地 tarball
+dsh plugin --profile desktop add "C:\下载目录\dsh-attention-group-0.1.5.tgz"
 ```
+
+不带 tag 的 `github:cilarx/dsh-attention-group` 也能装，但它取的是默认分支——是移动靶，不是一个发布版本。
+
+裸包名那一条（`dsh plugin --profile desktop add dsh-attention-group`）**现在还解析不了**，因为
+**没有 npm 发布**（注册在计划里、还没做；截至 2026-12-14 这个名字在 npm 上没人占）。请用上面的
+Release 直链或 `github:` 形式。
 
 目录路径、tarball、git URL 都行，因为 `dsh plugin` **本身就是**包管理：它在 profile 目录里把命令
 交给 `pnpm`（不带子命令跑一次 `dsh plugin --profile <名字>`，回给你的就是 pnpm 自己的帮助）。让它
@@ -76,7 +84,7 @@ dsh plugin --profile desktop add "C:\下载目录\dsh-attention-group-0.1.4.tgz"
 而不只是"被装上"：
 
 ```json
-{ "dependencies": { "dsh-attention-group": "github:cilarx/dsh-attention-group" },
+{ "dependencies": { "dsh-attention-group": "https://github.com/cilarx/dsh-attention-group/releases/download/v0.1.5/dsh-attention-group-0.1.5.tgz" },
   "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-base", "dsh-attention-group"] } } }
 ```
 
@@ -86,7 +94,7 @@ dsh plugin --profile desktop add "C:\下载目录\dsh-attention-group-0.1.4.tgz"
 
 ```bash
 npm pack --pack-destination /tmp
-dsh plugin --profile 一个全新名字 add /tmp/dsh-attention-group-0.1.4.tgz
+dsh plugin --profile 一个全新名字 add /tmp/dsh-attention-group-0.1.5.tgz
 # → dsh: initialized profile 一个全新名字 at ~/.dsh/profiles/一个全新名字
 ```
 

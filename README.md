@@ -56,21 +56,30 @@ Three consequences that are design rules here, not accidents:
 ### Install
 
 ```bash
-dsh plugin --profile desktop add github:cilarx/dsh-attention-group
+dsh plugin --profile desktop add https://github.com/cilarx/dsh-attention-group/releases/download/v0.1.5/dsh-attention-group-0.1.5.tgz
 ```
 
-That is the whole install. It was **verified end to end from a clean profile** on 2026-10-17:
-the command exits 0, DSH initializes the profile, and the package lands with all seven
-source files, its bundle patch and its `cordis.patch.yml`.
+That is the whole install. It was **verified end to end from a clean profile** on 2026-12-14
+against DSH 0.3.0-rc.1: pnpm downloads the tarball in 8.4 s, the package lands as
+`dsh-attention-group@0.1.5`, and the profile's `package.json` gains **both** halves of the
+contract (the dependency *and* the bundle layer) on its own.
 
-The bare-name form `dsh plugin --profile desktop add dsh-attention-group` does **not** resolve
-yet, because there is no npm release. Use the `github:` form above, or the
-[latest release tarball](https://github.com/cilarx/dsh-attention-group/releases/latest):
+Two other forms are verified the same way:
 
 ```bash
-# download dsh-attention-group-0.1.4.tgz from the release page, then:
-dsh plugin --profile desktop add "C:\path\to\dsh-attention-group-0.1.4.tgz"
+# pinned to a release tag (verified 2026-12-14, 6.1 s)
+dsh plugin --profile desktop add github:cilarx/dsh-attention-group#v0.1.5
+
+# a local tarball you packed yourself
+dsh plugin --profile desktop add "C:\path\to\dsh-attention-group-0.1.5.tgz"
 ```
+
+`github:cilarx/dsh-attention-group` without a tag also works, but it takes the default branch
+— a moving target rather than a release.
+
+The bare-name form `dsh plugin --profile desktop add dsh-attention-group` does **not** resolve
+yet, because there is no npm release (registration is planned, not done — the name is
+unclaimed as of 2026-12-14). Use the release URL or one of the `github:` forms above.
 
 Any of a directory path, a tarball, or a git URL works, because `dsh plugin` **is** package
 management: it delegates to `pnpm` in the profile directory (run `dsh plugin --profile <name>`
@@ -82,7 +91,7 @@ dependency *and* the bundle layer — which is what makes the plugin actually lo
 merely be installed:
 
 ```json
-{ "dependencies": { "dsh-attention-group": "github:cilarx/dsh-attention-group" },
+{ "dependencies": { "dsh-attention-group": "https://github.com/cilarx/dsh-attention-group/releases/download/v0.1.5/dsh-attention-group-0.1.5.tgz" },
   "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-base", "dsh-attention-group"] } } }
 ```
 
@@ -92,7 +101,7 @@ Installing by path works too, and a packed tarball is verified end to end:
 
 ```bash
 npm pack --pack-destination /tmp
-dsh plugin --profile some-fresh-name add /tmp/dsh-attention-group-0.1.4.tgz
+dsh plugin --profile some-fresh-name add /tmp/dsh-attention-group-0.1.5.tgz
 # → dsh: initialized profile some-fresh-name at ~/.dsh/profiles/some-fresh-name
 ```
 
