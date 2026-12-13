@@ -235,8 +235,21 @@ function titleOf(value) {
  * @param {object} header - the session header (the cache's identity witness).
  * @returns {string} the title, or '' when nothing usable exists.
  */
-function cachedTitle(cache, header) {
-  if (cache === undefined || cache === null || header === undefined || header === null) return ''
+function cachedTitle(cache, header, projections) {
+  if (header === undefined || header === null) return ''
+  // 0.3.0 replaced the whole `cachedSnapshot` face with the projection registry:
+  // the cache now serves ROWS, and `sessionProjections.getProjectionsFromCache`
+  // is the zero-I/O call that turns them into the viewed value. `title` is a
+  // registered, client-visible projection there, so its value is exactly what
+  // the shipped session list shows.
+  const fromStateCache =
+    typeof projections?.getProjectionsFromCache === 'function'
+      ? () => {
+          const snapshot = projections.getProjectionsFromCache(header, ['title'], { acceptLowerFormatVersion: true })
+          return titleOf(snapshot?.values?.title)
+        }
+      : undefined
+  if (cache === undefined || cache === null) return fromStateCache === undefined ? '' : fromStateCache()
   const arity = typeof cache.cachedSnapshot === 'function' ? cache.cachedSnapshot.length : 0
   const snapshotOf =
     arity >= 3
@@ -259,7 +272,8 @@ function cachedTitle(cache, header) {
   let block
   if (snapshotOf !== undefined) block = snapshotOf(header)
   if (block === undefined && predecessorOf !== undefined) block = predecessorOf(header)
-  return titleOf(block?.values?.title)
+  if (block !== undefined) return titleOf(block?.values?.title)
+  return fromStateCache === undefined ? '' : fromStateCache()
 }
 
 /**
@@ -391,6 +405,7 @@ export async function listSessionCandidates(options = {}) {
   const max = Number.isFinite(options.max) && options.max > 0 ? Math.floor(options.max) : MAX_CANDIDATES
   const query = typeof ctx?.get === 'function' ? ctx.get('sessionQuery') : undefined
   const cache = typeof ctx?.get === 'function' ? ctx.get('sessionProjectionCache') : undefined
+  const projections = typeof ctx?.get === 'function' ? ctx.get('sessionProjections') : undefined
   if (query === undefined || query === null || typeof query.listSessions !== 'function') {
     // A picker with no catalogue is not an empty catalogue: say which capability
     // is missing, because "nothing to pick" and "cannot ask" are different facts
@@ -447,7 +462,7 @@ export async function listSessionCandidates(options = {}) {
   let cacheError = ''
   for (const row of page) {
     try {
-      row.title = cachedTitle(cache, headers.get(row.id))
+      row.title = cachedTitle(cache, headers.get(row.id), projections)
     } catch (error) {
       cacheFailures += 1
       if (cacheError.length === 0) cacheError = errorMessage(error)

@@ -60,7 +60,7 @@ const name = 'attention-group'
  */
 const inject = ['agents', 'tools']
 
-const VERSION = '0.1.4'
+const VERSION = '0.1.5'
 
 /**
  * Wrap human-readable lines as typed content blocks.
@@ -925,14 +925,51 @@ async function sessionPreset(ctx, sessionId) {
     return undefined
   }
   if (query?.observeSession === undefined) return undefined
+  let observation
   try {
-    const observation = await query.observeSession(sessionId)
-    const preset = observation?.projections?.values?.agentPreset
-    return typeof preset === 'string' && preset.length > 0 ? preset : undefined
+    observation = await query.observeSession(sessionId)
+    // ⚠️ 0.3.0 moved the preset out of `projections` and onto the Session HEADER,
+    // and it also replaced `cachedSnapshot` with the projection registry. Read
+    // every source a deployment may have, cheapest/most-authoritative first:
+    //   1. the recorded `agentPreset` projection from the zero-I/O state cache
+    //      (authoritative after a preset switch, which only appends an event);
+    //   2. the header (0.3.0's init source; no switch recorded);
+    //   3. the observation's projection snapshot (0.2.x);
+    //   4. the live state cell (folds the log; last resort).
+    const header = observation?.header
+    let fromCache
+    try {
+      const projections = typeof ctx.get === 'function' ? ctx.get('sessionProjections') : undefined
+      if (typeof projections?.getProjectionsFromCache === 'function' && header !== undefined) {
+        const snapshot = projections.getProjectionsFromCache(header, ['agentPreset'], {
+          acceptLowerFormatVersion: true,
+        })
+        fromCache = snapshot?.values?.agentPreset
+      }
+    } catch {
+      // A cache that refuses to answer is not an error: the header still speaks.
+    }
+    const candidates = [
+      fromCache,
+      header?.agentPreset,
+      observation?.projections?.values?.agentPreset,
+      observation?.data?.getState?.('agentPreset')?.value,
+    ]
+    const preset = candidates.find((value) => typeof value === 'string' && value.length > 0)
+    return preset
   } catch {
     // An unreadable projection means the deployment default, which is what the
     // caller would have used anyway.
     return undefined
+  } finally {
+    // 0.3.0 returns a Disposable lease; 0.2.x returned a plain snapshot. Release
+    // it when the runtime offers a way to, or the observation would outlive us.
+    try {
+      if (typeof observation?.[Symbol.dispose] === 'function') observation[Symbol.dispose]()
+      else if (typeof observation?.dispose === 'function') observation.dispose()
+    } catch {
+      // Disposal is best-effort; the wake path must not fail because of it.
+    }
   }
 }
 
