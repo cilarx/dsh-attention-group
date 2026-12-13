@@ -3,6 +3,20 @@
 All notable changes to `dsh-attention-group`. Versions follow `package.json`; dates are the
 commit dates.
 
+## 0.1.5 — 2026-12-13
+
+**Runs on DSH 0.3.0-rc.1.** The release refused the plugin on `<0.3.0-0` and had moved two
+surfaces this plugin reads.
+
+- `engines.dsh: ">=0.2.1-rc.2 <0.4.0-0"` (a prerelease must be inside the range), optional
+  peer ranges widened, cordis `>=4.0.2`.
+- Session titles: 0.3.0 removed `sessionProjectionCache.cachedSnapshot`; the `title`
+  projection is read through `sessionProjections.getProjectionsFromCache(header, keys)`,
+  with the 0.2.x cache path kept as fallback.
+- Cold resume reads `agentPreset` from the zero-I/O projection state cache, then the 0.3.0
+  header, keeping `observation.projections` as the 0.2.x fallback.
+- The new session-observation lease (a Disposable) is released when the read is done.
+- 278 tests green.
 ## 0.1.4 — 2026-10-22
 
 **Cheap catch-up: the summary now actually shrinks what a member has to read.**
